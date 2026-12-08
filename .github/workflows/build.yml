@@ -4,7 +4,7 @@ on:
     branches: [smart-profiles-2.3, main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -21,10 +21,21 @@ jobs:
         run: |
           bash build.sh
           file "build/Mac Dial.app/Contents/MacOS/MacDial"
-          lipo -verify_arch arm64 "build/Mac Dial.app/Contents/MacOS/MacDial"
+          lipo "build/Mac Dial.app/Contents/MacOS/MacDial" -verify_arch arm64
           codesign --verify --deep --strict "build/Mac Dial.app"
           ditto -c -k --sequesterRsrc --keepParent "build/Mac Dial.app" "build/MacDial-2.3.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: MacDial-2.3-AppleSilicon
           path: build/MacDial-2.3.zip
+
+      - name: Publish Smart Profiles beta
+        if: github.ref == 'refs/heads/smart-profiles-2.3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v2.3-beta.1 >/dev/null 2>&1; then
+            echo "Release already exists; leaving its assets and tag unchanged."
+          else
+            gh release create v2.3-beta.1 build/MacDial-2.3.zip --target "$GITHUB_SHA" --prerelease --title "Mac Dial 2.3 — Smart Profiles (Beta 1)" --notes "Automatic application profiles, custom dial shortcuts, contextual radial menu, remembered tools and optional global modes. Native Apple Silicon build, ad-hoc signed. Hardware testing pending. Back up existing settings before installing."
+          fi
