@@ -54,11 +54,13 @@ final class RadialMenuModel: ObservableObject {
 struct RadialMenuView: View {
     @ObservedObject var model: RadialMenuModel
     static let diameter: CGFloat = 228
+    static func diameter(for count: Int) -> CGFloat { max(diameter, CGFloat(count) * 46 / .pi + 64) }
     private let itemSize: CGFloat = 40
 
     var body: some View {
         let count = max(model.modes.count, 1)
-        let radius = Self.diameter / 2 - itemSize / 2 - 12
+        let diameter = Self.diameter(for: count)
+        let radius = diameter / 2 - itemSize / 2 - 12
         let slice = 2 * Double.pi / Double(count)
         let selectedMode = model.modes.indices.contains(model.selected) ? model.modes[model.selected] : nil
 
@@ -93,7 +95,7 @@ struct RadialMenuView: View {
             }
             .frame(width: 100)
         }
-        .frame(width: Self.diameter, height: Self.diameter)
+        .frame(width: diameter, height: diameter)
         // Glass only behind the content, so icons and text stay sharp.
         .glassBackground(in: Circle())
         .padding(30)
@@ -124,6 +126,8 @@ final class RadialMenuController {
         model.selected = modes.firstIndex(where: { $0.id == selectedID }) ?? 0
         model.continuousSelection = model.selected
 
+        let diameter = RadialMenuView.diameter(for: modes.count) + 60
+        panel.setContentSize(NSSize(width: diameter, height: diameter))
         let size = panel.frame.size
         let screen = OverlayPanel.screenUnderCursor()
         let visible = screen?.visibleFrame ?? .zero

@@ -294,7 +294,9 @@ final class SettingsStore: ObservableObject {
 
     @Published var config: DialConfig {
         didSet {
-            guard config != oldValue else { return }
+            var old = oldValue
+            old.activeBundleID = config.activeBundleID
+            guard config != old else { return }
             if let data = try? JSONEncoder().encode(config) {
                 UserDefaults.standard.set(data, forKey: SettingsStore.key)
             }

@@ -15,6 +15,7 @@ final class DialController {
     private var cancellables = Set<AnyCancellable>()
     private var lastModeID: UUID?
     private var lastContext: String?
+    private var lastForeground: String?
     private var contextMonitor: AppContextMonitor?
 
     // Gesture state
@@ -57,8 +58,11 @@ final class DialController {
         waker.isEnabled = config.fastWake
 
         let mode = config.currentMode
-        let context = config.activeBundleID
-        if mode.id != lastModeID || context != lastContext {
+        let context = config.activeProfile?.id
+        let foregroundChanged = lastForeground != config.activeBundleID
+        lastForeground = config.activeBundleID
+        if mode.id != lastModeID || context != lastContext || foregroundChanged {
+            let showChange = mode.id != lastModeID || context != lastContext
             lastContext = context
             radial.dismiss()
             if let button = passthroughButton { actions.mouse(button, down: false); passthroughButton = nil }
@@ -67,8 +71,8 @@ final class DialController {
             actions.resetContext()
             lastModeID = mode.id
             resetGesture()
-            if config.menuHaptics { device.buzz() }
-            if config.showHUD { hud.show(icon: mode.icon, title: config.profileName + " · " + mode.name) }
+            if showChange && config.menuHaptics { device.buzz() }
+            if showChange && config.showHUD { hud.show(icon: mode.icon, title: config.profileName + " · " + mode.name) }
         }
     }
 

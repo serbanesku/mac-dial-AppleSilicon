@@ -57,6 +57,12 @@ In every mode, **press & hold** opens the radial menu. Everything can be changed
 
 ---
 
+## App profiles (2.3)
+
+Open Settings → App Profiles, click +, choose an installed application, then add a tool with the + button beside the tool picker. Configure its rotation and press shortcuts using the existing editor. The focused application's enabled tools appear in the radial menu, with optional global tools. Each profile remembers its selected tool. Turn off automatic profiles to return to global modes.
+
+This development branch retains the original bundle identifier and settings format. Back up your settings before testing a replacement build.
+
 ## Install
 
 **Requires macOS 14 Sonoma or later.** Built for Apple Silicon Macs.
