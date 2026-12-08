@@ -15,13 +15,14 @@ struct SettingsView: View {
     @ObservedObject var status: AppStatus
     var setLaunchAtLogin: (Bool) -> Void
 
-    enum Page: Hashable { case general, mode(UUID) }
+    enum Page: Hashable { case general, profiles, mode(UUID) }
     @State private var page: Page? = .general
 
     var body: some View {
         NavigationSplitView {
             List(selection: $page) {
                 Label("General", systemImage: "gearshape").tag(Page.general)
+                Label("App Profiles", systemImage: "square.stack").tag(Page.profiles)
                 Section("Modes") {
                     ForEach(store.config.modes) { mode in
                         Label {
@@ -54,6 +55,8 @@ struct SettingsView: View {
             .navigationSplitViewColumnWidth(min: 190, ideal: 210)
         } detail: {
             switch page {
+            case .profiles:
+                AppProfilesView(store: store)
             case .mode(let id):
                 if let binding = modeBinding(id) {
                     ModeEditor(mode: binding, store: store).id(id)
@@ -310,6 +313,7 @@ struct ModeEditor: View {
                             .foregroundStyle(.secondary)
                     } else {
                         Button("Use This Mode") { store.selectMode(mode.id) }
+                            .disabled(!store.config.enabledModes.contains(where: { $0.id == mode.id }))
                     }
                 }
             }

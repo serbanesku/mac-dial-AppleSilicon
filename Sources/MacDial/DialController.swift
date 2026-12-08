@@ -14,6 +14,8 @@ final class DialController {
 
     private var cancellables = Set<AnyCancellable>()
     private var lastModeID: UUID?
+    private var lastContext: String?
+    private var contextMonitor: AppContextMonitor?
 
     // Gesture state
     private var pressed = false
@@ -42,6 +44,7 @@ final class DialController {
         settings.$config
             .sink { [weak self] config in self?.apply(config) }
             .store(in: &cancellables)
+        contextMonitor = AppContextMonitor(settings: settings)
     }
 
     private func apply(_ config: DialConfig) {
@@ -54,11 +57,18 @@ final class DialController {
         waker.isEnabled = config.fastWake
 
         let mode = config.currentMode
-        if mode.id != lastModeID {
+        let context = config.activeBundleID
+        if mode.id != lastModeID || context != lastContext {
+            lastContext = context
+            radial.dismiss()
+            if let button = passthroughButton { actions.mouse(button, down: false); passthroughButton = nil }
+            pressed = false
+            swallowRelease = true
+            actions.resetContext()
             lastModeID = mode.id
             resetGesture()
             if config.menuHaptics { device.buzz() }
-            if config.showHUD { hud.show(icon: mode.icon, title: mode.name) }
+            if config.showHUD { hud.show(icon: mode.icon, title: config.profileName + " · " + mode.name) }
         }
     }
 
@@ -190,7 +200,7 @@ final class DialController {
         let modes = config.enabledModes
         guard !modes.isEmpty else { return }
         if config.menuHaptics { device.buzz(repeatCount: 1) }
-        radial.show(modes: modes,
+        radial.show(modes: modes, profileName: config.profileName,
                     selectedID: config.currentMode.id,
                     detentsPerItem: max(1, config.stepsPerRevolution / 18),
                     atCursor: config.radialAtCursor)

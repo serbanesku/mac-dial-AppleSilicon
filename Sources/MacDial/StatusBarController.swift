@@ -42,7 +42,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
         menu.addItem(NSMenuItem.sectionHeader(title: device.isConnected ? "Surface Dial connected" : "Surface Dial not connected"))
         menu.addItem(.separator())
 
-        menu.addItem(NSMenuItem.sectionHeader(title: "Mode"))
+        menu.addItem(NSMenuItem.sectionHeader(title: "Mode · \(settings.config.profileName)"))
         let current = settings.config.currentMode.id
         for (index, mode) in settings.config.enabledModes.enumerated() {
             let item = NSMenuItem(title: mode.name, action: #selector(selectMode(_:)), keyEquivalent: index < 9 ? "\(index + 1)" : "")

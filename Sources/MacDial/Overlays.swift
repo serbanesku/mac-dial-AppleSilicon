@@ -45,6 +45,7 @@ final class OverlayPanel: NSPanel {
 
 final class RadialMenuModel: ObservableObject {
     @Published var modes: [DialMode] = []
+    @Published var profileName = "Global"
     @Published var selected = 0
     /// Unwrapped selection so the indicator animates the short way round.
     @Published var continuousSelection = 0
@@ -82,6 +83,7 @@ struct RadialMenuView: View {
             }
 
             VStack(spacing: 2) {
+                Text(model.profileName).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                 Text(selectedMode?.name ?? "")
                     .font(.system(size: 13, weight: .medium))
                     .contentTransition(.interpolate)
@@ -114,9 +116,10 @@ final class RadialMenuController {
     private var accumulator = 0
     private var idleTimer: Timer?
 
-    func show(modes: [DialMode], selectedID: UUID, detentsPerItem: Int, atCursor: Bool) {
+    func show(modes: [DialMode], profileName: String, selectedID: UUID, detentsPerItem: Int, atCursor: Bool) {
         self.detentsPerItem = detentsPerItem
         accumulator = 0
+        model.profileName = profileName
         model.modes = modes
         model.selected = modes.firstIndex(where: { $0.id == selectedID }) ?? 0
         model.continuousSelection = model.selected

@@ -213,6 +213,16 @@ struct DialMode: Codable, Equatable, Identifiable {
     }
 }
 
+struct AppProfile: Codable, Equatable, Identifiable {
+    var id: String { bundleID }
+    var bundleID: String
+    var name: String
+    var enabled = true
+    var includeGlobal = true
+    var modes: [DialMode] = []
+    var selectedModeID: UUID?
+}
+
 // MARK: - Config
 
 struct DialConfig: Codable, Equatable {
@@ -221,6 +231,12 @@ struct DialConfig: Codable, Equatable {
 
     var modes: [DialMode] = DialMode.defaults
     var currentModeID: UUID?
+    var profiles: [AppProfile] = []
+    var automaticProfiles = true
+    var activeBundleID: String? = nil
+    private enum CodingKeys: String, CodingKey {
+        case modes, currentModeID, profiles, automaticProfiles, stepsPerRevolution, detentHaptics, menuHaptics, showHUD, radialAtCursor, menuBarGlyph, doubleClickInterval, longPressDuration, fastWake
+    }
     var stepsPerRevolution: Int = 36
     var detentHaptics = true
     var menuHaptics = true
@@ -233,10 +249,22 @@ struct DialConfig: Codable, Equatable {
     var fastWake = true
 
     var currentMode: DialMode {
-        modes.first(where: { $0.id == currentModeID }) ?? modes.first ?? DialMode.defaults[0]
+        let selected = activeProfile == nil ? currentModeID : activeProfile?.selectedModeID
+        return enabledModes.first(where: { $0.id == selected }) ?? enabledModes.first ?? modes.first ?? DialMode.defaults[0]
     }
 
-    var enabledModes: [DialMode] { modes.filter(\.enabled) }
+    var activeProfile: AppProfile? {
+        guard automaticProfiles else { return nil }
+        return profiles.first { $0.bundleID == activeBundleID && $0.enabled }
+    }
+    var profileName: String { activeProfile?.name ?? "Global" }
+    var enabledModes: [DialMode] {
+        let global = modes.filter(\.enabled)
+        guard let profile = activeProfile else { return global }
+        let local = profile.modes.filter(\.enabled)
+        let combined = local + (profile.includeGlobal ? global : [])
+        return combined.isEmpty ? global : combined
+    }
 
     // Tolerate missing keys so older/newer saved configs still load.
     init() {}
@@ -246,6 +274,8 @@ struct DialConfig: Codable, Equatable {
         let d = DialConfig()
         modes = (try? c.decode([DialMode].self, forKey: .modes)) ?? d.modes
         currentModeID = try? c.decode(UUID.self, forKey: .currentModeID)
+        profiles = (try? c.decode([AppProfile].self, forKey: .profiles)) ?? []
+        automaticProfiles = (try? c.decode(Bool.self, forKey: .automaticProfiles)) ?? true
         stepsPerRevolution = min(max((try? c.decode(Int.self, forKey: .stepsPerRevolution)) ?? d.stepsPerRevolution,
                                      Self.ticksPerTurnRange.lowerBound), Self.ticksPerTurnRange.upperBound)
         detentHaptics = (try? c.decode(Bool.self, forKey: .detentHaptics)) ?? d.detentHaptics
@@ -282,7 +312,10 @@ final class SettingsStore: ObservableObject {
     }
 
     func selectMode(_ id: UUID) {
-        config.currentModeID = id
+        guard config.enabledModes.contains(where: { $0.id == id }) else { return }
+        if let active = config.activeProfile, let index = config.profiles.firstIndex(where: { $0.id == active.id }) {
+            config.profiles[index].selectedModeID = id
+        } else { config.currentModeID = id }
     }
 
     /// Cycles through enabled modes.
@@ -290,6 +323,6 @@ final class SettingsStore: ObservableObject {
         let enabled = config.enabledModes
         guard !enabled.isEmpty else { return }
         let index = enabled.firstIndex(where: { $0.id == config.currentMode.id }) ?? -1
-        config.currentModeID = enabled[(index + 1) % enabled.count].id
+        selectMode(enabled[(index + 1) % enabled.count].id)
     }
 }

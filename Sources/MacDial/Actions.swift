@@ -134,6 +134,13 @@ final class ActionEngine {
     private var appSwitchReleaseTimer: Timer?
     private var appSwitcherActive = false
 
+    func resetContext() {
+        _ = finishAppSwitch()
+        accumulator = 0
+        lastRotation = .distantPast
+        lastBindingKey = ""
+    }
+
     // MARK: Rotation
 
     func rotate(_ binding: RotationBinding, delta: Int) {
