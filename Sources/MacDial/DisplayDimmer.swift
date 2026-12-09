@@ -3,7 +3,7 @@ import Combine
 import CoreGraphics
 
 /// Software brightness, independent of external apps. Gamma preserves the
-/// original per-channel calibration curves; a shade is a separate explicit mode.
+/// original per-channel calibration curves.
 final class DisplayDimmer: ObservableObject {
     static let shared = DisplayDimmer()
     @Published private(set) var status = "Not tested"
@@ -15,10 +15,8 @@ final class DisplayDimmer: ObservableObject {
         let count: UInt32
     }
     private var originals: [UInt32: Gamma] = [:]
-    private var shades: [UInt32: NSPanel] = [:]
     private var levels: [UInt32: Double] = [:]
     private var targets: [UInt32: Double] = [:]
-    private var methods: [UInt32: BrightnessMethod] = [:]
     private var timer: Timer?
     private var observers: [NSObjectProtocol] = []
 
@@ -44,21 +42,16 @@ final class DisplayDimmer: ObservableObject {
                      blue: Array(b.prefix(Int(count))), count: count)
     }
 
-    func adjust(by delta: Double, method: BrightnessMethod) {
-        guard method == .gamma || method == .software else { return }
+    func adjust(by delta: Double) {
         guard let screen = OverlayPanel.screenUnderCursor(),
               let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return }
         let id = number.uint32Value
-        if let prior = methods[id], prior != method {
-            guard restore(id) else { status = "Restore failed; reset display colors before switching methods"; return }
-        }
-        if method == .gamma, originals[id] == nil {
+        if originals[id] == nil {
             guard let gamma = capture(id) else {
-                status = "Gamma unavailable — try Screen shade"; percent = nil; return
+                status = "Gamma unavailable — try DDC/CI"; percent = nil; return
             }
             originals[id] = gamma
         }
-        methods[id] = method
         targets[id] = min(1, max(0.20, (targets[id] ?? levels[id] ?? 1) + delta))
         if timer == nil {
             let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.tick() }
@@ -70,12 +63,11 @@ final class DisplayDimmer: ObservableObject {
     private func tick() {
         var active = false
         for (id, target) in targets {
-            guard let method = methods[id] else { continue }
             let old = levels[id] ?? 1
             let diff = target - old
             if abs(diff) < 0.0001 && levels[id] != nil { continue }
             let next = abs(diff) < 0.005 ? target : old + diff * 0.28
-            guard apply(id, level: next, method: method) else {
+            guard apply(id, level: next) else {
                 targets[id] = old
                 status = "Brightness adjustment failed — try another method"
                 percent = nil
@@ -83,45 +75,18 @@ final class DisplayDimmer: ObservableObject {
             }
             levels[id] = next
             percent = Int((next * 100).rounded())
-            status = method == .gamma ? "Gamma brightness active" : "Screen shade active"
+            status = "Gamma brightness active"
             if next != target { active = true }
         }
         if !active { timer?.invalidate(); timer = nil }
     }
 
-    private func apply(_ id: UInt32, level: Double, method: BrightnessMethod) -> Bool {
-        if method == .gamma {
-            guard let original = originals[id] else { return false }
-            let scale = CGGammaValue(level)
-            return CGSetDisplayTransferByTable(id, original.count,
-                original.red.map { $0 * scale }, original.green.map { $0 * scale },
-                original.blue.map { $0 * scale }) == .success
-        }
-        if level >= 1 { shades.removeValue(forKey: id)?.orderOut(nil); return true }
-        guard let screen = NSScreen.screens.first(where: {
-            ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value == id
-        }) else { return false }
-        let panel = shades[id] ?? makeShade()
-        shades[id] = panel
-        panel.setFrame(screen.frame, display: true)
-        panel.contentView?.alphaValue = CGFloat(1 - level)
-        panel.orderFrontRegardless()
-        return true
-    }
-
-    private func makeShade() -> NSPanel {
-        let panel = OverlayPanel(size: NSSize(width: 1, height: 1))
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.level = NSWindow.Level(rawValue: Int(CGShieldingWindowLevel()))
-        panel.collectionBehavior = [.stationary, .canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        let view = NSView()
-        view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor.black.cgColor
-        view.alphaValue = 0
-        panel.contentView = view
-        panel.ignoresMouseEvents = true
-        return panel
+    private func apply(_ id: UInt32, level: Double) -> Bool {
+        guard let original = originals[id] else { return false }
+        let scale = CGGammaValue(level)
+        return CGSetDisplayTransferByTable(id, original.count,
+            original.red.map { $0 * scale }, original.green.map { $0 * scale },
+            original.blue.map { $0 * scale }) == .success
     }
 
     @discardableResult private func restore(_ id: UInt32) -> Bool {
@@ -131,17 +96,15 @@ final class DisplayDimmer: ObservableObject {
             }
             originals.removeValue(forKey: id)
         }
-        shades.removeValue(forKey: id)?.orderOut(nil)
         levels.removeValue(forKey: id)
         targets.removeValue(forKey: id)
-        methods.removeValue(forKey: id)
         return true
     }
 
     func reset() {
         timer?.invalidate(); timer = nil
         var success = true
-        for id in Set(originals.keys).union(shades.keys).union(methods.keys) {
+        for id in Array(originals.keys) {
             if !restore(id) { success = false }
         }
         targets.removeAll()

@@ -399,8 +399,8 @@ struct RotationEditor: View {
             if binding.brightnessMethod == .hardwareDDC {
                 DDCSettingsView()
             }
-            if binding.brightnessMethod == .gamma || binding.brightnessMethod == .software {
-                SoftwareBrightnessSettingsView(method: binding.brightnessMethod ?? .software)
+            if binding.brightnessMethod == .gamma {
+                SoftwareBrightnessSettingsView()
             }
         }
         if binding.action == .scrollVertical || binding.action == .scrollHorizontal {
@@ -437,8 +437,6 @@ struct RotationEditor: View {
             if binding.action == .brightness {
                 Text(binding.brightnessMethod == .hardwareDDC
                      ? "DDC/CI changes the external monitor backlight. Requires a successful brightness read; no software fallback is applied."
-                     : binding.brightnessMethod == .software
-                     ? "Dims the display under the pointer using a screen shade. Does not change the hardware backlight. Quit Mac Dial to remove the shade."
                      : binding.brightnessMethod == .gamma
                      ? "Scales the display gamma tables, not its backlight. Other color-control apps may interfere. Restore brightness before color-critical work."
                      : "Native brightness keys require a supported Apple display.")

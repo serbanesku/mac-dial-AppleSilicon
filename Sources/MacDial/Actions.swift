@@ -201,8 +201,8 @@ final class ActionEngine {
                                       repeatCount: abs(direction) * max(1, Int(binding.speed.rounded())))
             case .hardwareDDC:
                 ddc.adjust(by: Double(direction) * binding.speed / 100)
-            case .software, .gamma:
-                dimmer.adjust(by: Double(direction) * binding.speed / 64, method: binding.brightnessMethod ?? .software)
+            case .gamma:
+                dimmer.adjust(by: Double(direction) * binding.speed / 64)
             }
         default:
             break

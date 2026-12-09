@@ -10,7 +10,7 @@ macOS can pair with a Microsoft Surface Dial, but it turns the dial's input into
 
 ## Features
 
-- **Native on Apple Silicon.** No third-party libraries. The dial is read through Apple's IOKit and everything is event driven, so the app uses almost no CPU while idle.
+- **Native on Apple Silicon.** No separate helper applications. The dial is read through Apple's IOKit and everything is event driven, so the app uses almost no CPU while idle.
 - **Modes**, like the Surface Dial's "tools." Create as many as you like, and give each one its own:
   - **Turn** action
   - **Turn while pressed** action (hold the dial down and turn it)
@@ -28,7 +28,7 @@ macOS can pair with a Microsoft Surface Dial, but it turns the dial's input into
 |---|---|
 | Scroll up/down or left/right | Smooth scrolling that speeds up the faster you spin |
 | System volume | Fine ¼-step control, with the native volume HUD |
-| Display brightness | Apple displays only |
+| Display brightness | Native Apple, gamma or DDC/CI |
 | Switch desktops (Spaces) | ⌃← / ⌃→ |
 | Switch apps | Holds ⌘⇥ while you turn, then click or pause to pick |
 | Switch tabs, zoom, undo/redo | |
@@ -65,7 +65,7 @@ This development branch retains the original bundle identifier and settings form
 
 ## External brightness and smooth scrolling (2.4)
 
-Enable Brightness mode and select Software brightness (gamma), Screen shade, External monitor (DDC/CI), or Native Apple. Gamma and shade are independent, animated software methods; neither changes the backlight. Restore brightness before color-critical work and quit other brightness apps. Older MonitorControl shortcut bindings migrate to gamma. Scroll modes retain Smooth scrolling and Smoothness.
+Enable Brightness mode and select Software brightness (gamma), External monitor (DDC/CI), or Native Apple. Gamma dimming is animated software brightness and does not change the backlight. Restore brightness before color-critical work and quit other brightness apps. Older MonitorControl shortcut bindings migrate to gamma. Scroll modes retain Smooth scrolling and Smoothness.
 
 ## Native hardware brightness (2.5 beta)
 
@@ -73,13 +73,13 @@ Enable Brightness mode and select External monitor (DDC/CI). Detect monitor read
 
 ## Independent brightness (2.6 beta)
 
-Gamma dimming scales the captured RGB transfer tables with CoreGraphics and restores those tables on reset, sleep, display reconfiguration or normal quit. Screen shade uses a click-through black view at shielding level for fullscreen coverage. Both animate brightness changes and stop at 20%. Test buttons and Restore brightness are available in the mode editor. Gamma may conflict with other color-control utilities and can be unsupported on some displays. No external brightness app is required. Technical reference: [MonitorControl Lite](https://github.com/MonitorControl/MonitorControlLite).
+Gamma dimming scales the captured RGB transfer tables with CoreGraphics and restores those tables on reset, sleep, display reconfiguration or normal quit. Gamma animates brightness changes and stops at 20%. Since 2.6.1, screen shade has been removed and old shade settings migrate to gamma. Test buttons and Restore brightness are available in the mode editor. Gamma may conflict with other color-control utilities and can be unsupported on some displays. No external brightness app is required. Technical reference: [MonitorControl Lite](https://github.com/MonitorControl/MonitorControlLite).
 
 ## Install
 
 **Requires macOS 14 Sonoma or later.** Built for Apple Silicon Macs.
 
-1. Download `MacDial-2.2.zip` from the [Releases](../../releases) page and unzip it.
+1. Download the latest Mac Dial ZIP from the [Releases](../../releases) page and unzip it.
 2. Drag **Mac Dial.app** into your **Applications** folder.
 3. Open it. macOS will block it the first time because the app isn't signed with a paid Apple Developer account:
    - Go to **System Settings › Privacy & Security**, scroll down, and click **Open Anyway** next to Mac Dial.
@@ -96,7 +96,7 @@ Gamma dimming scales the captured RGB transfer tables with CoreGraphics and rest
 - **Open at login:** Settings › General › *Open Mac Dial at login*.
 - **Instant wake:** when the dial goes to sleep, Mac Dial has your Mac listen for it so it reconnects as soon as you press or turn it. Allow **Bluetooth** access when asked. You can turn this off in Settings › General › *Wake instantly from sleep*.
 - **Switch desktops** needs the ⌃← / ⌃→ shortcuts turned on in **System Settings › Keyboard › Keyboard Shortcuts › Mission Control**.
-- **Brightness** only affects Apple displays.
+- **Brightness** supports native Apple control, gamma and DDC/CI.
 - **Switch modes** from the radial menu (press & hold), or from the menu bar icon.
 
 ---

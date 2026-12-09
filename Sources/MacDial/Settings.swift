@@ -134,20 +134,19 @@ enum ClickAction: String, Codable, CaseIterable, Identifiable {
 }
 
 enum BrightnessMethod: String, Codable, CaseIterable, Identifiable {
-    case native, software, hardwareDDC, gamma
+    case native, hardwareDDC, gamma
     // Migrate old shortcut-based settings without losing the containing mode.
     init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
         let raw = try c.decode(String.self)
-        if raw == "monitorControl" { self = .gamma }
+        if raw == "monitorControl" || raw == "software" { self = .gamma }
         else if let value = Self(rawValue: raw) { self = value }
-        else { self = .software }
+        else { self = .gamma }
     }
     var id: String { rawValue }
     var title: String {
         switch self {
         case .native: return "Native Apple"
-        case .software: return "Screen shade"
         case .gamma: return "Software brightness (gamma)"
         case .hardwareDDC: return "External monitor (DDC/CI)"
         }
