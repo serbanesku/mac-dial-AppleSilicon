@@ -75,6 +75,10 @@ Enable Brightness mode and select External monitor (DDC/CI). Detect monitor read
 
 Gamma dimming scales the captured RGB transfer tables with CoreGraphics and restores those tables on reset, sleep, display reconfiguration or normal quit. Gamma animates brightness changes and stops at 20%. Since 2.6.1, screen shade has been removed and old shade settings migrate to gamma. Test buttons and Restore brightness are available in the mode editor. Gamma may conflict with other color-control utilities and can be unsupported on some displays. No external brightness app is required. Technical reference: [MonitorControl Lite](https://github.com/MonitorControl/MonitorControlLite).
 
+## Profile sharing and backup (2.7 beta)
+
+In Settings → App Profiles, select an app and use Export → Export selected profile, or Export all profiles. JSON archives include app identifiers, tool names/icons, shortcuts, gestures, settings and selected local tool. Import merges new profiles and asks before replacing matching profiles. Application icons are resolved from locally installed apps. Global tools are not included in app-profile exports; the include-global flag is retained. The archive is not a full application settings backup.
+
 ## Install
 
 **Requires macOS 14 Sonoma or later.** Built for Apple Silicon Macs.
