@@ -26,6 +26,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/MacDial" "$APP/Contents/MacOS/MacDial"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppleSiliconDDC-LICENSE.txt "$APP/Contents/Resources/"
 
 ICONSET="build/AppIcon.iconset"
 rm -rf "$ICONSET" && mkdir -p "$ICONSET"

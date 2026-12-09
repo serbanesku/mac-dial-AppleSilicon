@@ -396,6 +396,9 @@ struct RotationEditor: View {
                     Text(method.title).tag(method)
                 }
             }
+            if binding.brightnessMethod == .hardwareDDC {
+                DDCSettingsView()
+            }
             if binding.brightnessMethod == .monitorControl {
                 LabeledContent("Brighter") { ShortcutRecorder(shortcut: $binding.clockwise) }
                 LabeledContent("Dimmer") { ShortcutRecorder(shortcut: $binding.counterClockwise) }
@@ -419,7 +422,7 @@ struct RotationEditor: View {
             if binding.action.isContinuous {
                 if binding.action == .volume || binding.action == .brightness {
                     Stepper(value: $binding.speed, in: 1...4, step: 1) {
-                        LabeledContent("Step size", value: "\(Int(binding.speed))/4 per tick")
+                        LabeledContent("Step size", value: binding.brightnessMethod == .hardwareDDC ? "\(Int(binding.speed))% per tick" : "\(Int(binding.speed))/4 per tick")
                     }
                 } else {
                     LabeledContent("Speed") {
@@ -436,7 +439,9 @@ struct RotationEditor: View {
             }
             Toggle("Reverse direction", isOn: $binding.reversed)
             if binding.action == .brightness {
-                Text(binding.brightnessMethod == .software
+                Text(binding.brightnessMethod == .hardwareDDC
+                     ? "DDC/CI changes the external monitor backlight. Requires a successful brightness read; no software fallback is applied."
+                     : binding.brightnessMethod == .software
                      ? "Dims the display under the pointer using a screen shade. Does not change the hardware backlight. Quit Mac Dial to remove the shade."
                      : binding.brightnessMethod == .monitorControl
                      ? "Step size is controlled by MonitorControl Lite."

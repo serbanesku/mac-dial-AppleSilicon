@@ -130,6 +130,7 @@ final class ActionEngine {
 
     private let smoothScroller = SmoothScroller()
     private let dimmer = DisplayDimmer()
+    private let ddc = HardwareBrightness.shared
     private var accumulator = 0
     private var lastRotation = Date.distantPast
     private var lastBindingKey = ""
@@ -204,6 +205,8 @@ final class ActionEngine {
                         InputSynth.post(shortcut)
                     }
                 }
+            case .hardwareDDC:
+                ddc.adjust(by: Double(direction) * binding.speed / 100)
             case .software:
                 dimmer.adjust(by: Double(direction) * binding.speed / 64)
             }

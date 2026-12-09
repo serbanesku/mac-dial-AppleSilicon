@@ -134,13 +134,14 @@ enum ClickAction: String, Codable, CaseIterable, Identifiable {
 }
 
 enum BrightnessMethod: String, Codable, CaseIterable, Identifiable {
-    case native, monitorControl, software
+    case native, monitorControl, software, hardwareDDC
     var id: String { rawValue }
     var title: String {
         switch self {
         case .native: return "Native Apple"
         case .monitorControl: return "MonitorControl Lite shortcuts"
         case .software: return "Software dimming"
+        case .hardwareDDC: return "External monitor (DDC/CI)"
         }
     }
 }

@@ -67,6 +67,10 @@ This development branch retains the original bundle identifier and settings form
 
 Enable the Brightness mode, choose Software dimming for an independent click-through shade on the monitor under the pointer, or choose MonitorControl Lite shortcuts and record matching global shortcuts in both apps. Software dimming does not adjust hardware backlight. Quit Mac Dial to remove its shades. Display reconfiguration resets them. For Scroll modes, enable Smooth scrolling and adjust Smoothness independently for normal and pressed rotation.
 
+## Native hardware brightness (2.5 beta)
+
+Enable Brightness mode and select External monitor (DDC/CI). Detect monitor reads VCP 0x10; the test buttons change actual backlight brightness. The backend prefers a uniquely detected Samsung external display, otherwise a single eligible external display. If multiple eligible devices remain, it refuses to write. No automatic software fallback. HDMI support depends on the display and Apple Silicon transport. Uses the MIT-licensed [AppleSiliconDDC](https://github.com/waydabber/AppleSiliconDDC) library by Istvan T. (@waydabber), embedded in the executable. No additional application needed.
+
 ## Install
 
 **Requires macOS 14 Sonoma or later.** Built for Apple Silicon Macs.
