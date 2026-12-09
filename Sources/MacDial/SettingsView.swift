@@ -399,12 +399,8 @@ struct RotationEditor: View {
             if binding.brightnessMethod == .hardwareDDC {
                 DDCSettingsView()
             }
-            if binding.brightnessMethod == .monitorControl {
-                LabeledContent("Brighter") { ShortcutRecorder(shortcut: $binding.clockwise) }
-                LabeledContent("Dimmer") { ShortcutRecorder(shortcut: $binding.counterClockwise) }
-                Text("Set matching custom global shortcuts in MonitorControl Lite and keep it running.").font(.callout).foregroundStyle(.secondary)
-                Button("Test brighter") { if let key = binding.clockwise { InputSynth.post(key) } }
-                Button("Test dimmer") { if let key = binding.counterClockwise { InputSynth.post(key) } }
+            if binding.brightnessMethod == .gamma || binding.brightnessMethod == .software {
+                SoftwareBrightnessSettingsView(method: binding.brightnessMethod ?? .software)
             }
         }
         if binding.action == .scrollVertical || binding.action == .scrollHorizontal {
@@ -443,8 +439,8 @@ struct RotationEditor: View {
                      ? "DDC/CI changes the external monitor backlight. Requires a successful brightness read; no software fallback is applied."
                      : binding.brightnessMethod == .software
                      ? "Dims the display under the pointer using a screen shade. Does not change the hardware backlight. Quit Mac Dial to remove the shade."
-                     : binding.brightnessMethod == .monitorControl
-                     ? "Step size is controlled by MonitorControl Lite."
+                     : binding.brightnessMethod == .gamma
+                     ? "Scales the display gamma tables, not its backlight. Other color-control apps may interfere. Restore brightness before color-critical work."
                      : "Native brightness keys require a supported Apple display.")
                     .font(.callout).foregroundStyle(.secondary)
             }

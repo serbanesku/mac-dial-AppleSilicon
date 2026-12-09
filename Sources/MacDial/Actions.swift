@@ -129,7 +129,7 @@ final class ActionEngine {
     var onRadialMenu: (() -> Void)?
 
     private let smoothScroller = SmoothScroller()
-    private let dimmer = DisplayDimmer()
+    private let dimmer = DisplayDimmer.shared
     private let ddc = HardwareBrightness.shared
     private var accumulator = 0
     private var lastRotation = Date.distantPast
@@ -199,16 +199,10 @@ final class ActionEngine {
             case .native:
                 InputSynth.postAuxKey(direction > 0 ? .brightnessUp : .brightnessDown, modifiers: [.shift, .option],
                                       repeatCount: abs(direction) * max(1, Int(binding.speed.rounded())))
-            case .monitorControl:
-                if let shortcut = direction > 0 ? binding.clockwise : binding.counterClockwise {
-                    for _ in 0..<min(16, abs(direction) * max(1, Int(binding.speed.rounded()))) {
-                        InputSynth.post(shortcut)
-                    }
-                }
             case .hardwareDDC:
                 ddc.adjust(by: Double(direction) * binding.speed / 100)
-            case .software:
-                dimmer.adjust(by: Double(direction) * binding.speed / 64)
+            case .software, .gamma:
+                dimmer.adjust(by: Double(direction) * binding.speed / 64, method: binding.brightnessMethod ?? .software)
             }
         default:
             break

@@ -1,4 +1,4 @@
-name: Build Mac Dial 2.5 Apple Silicon
+name: Build Mac Dial 2.6 Apple Silicon
 on:
   push:
     branches: [smart-profiles-2.3, main]
@@ -23,19 +23,19 @@ jobs:
           file "build/Mac Dial.app/Contents/MacOS/MacDial"
           lipo "build/Mac Dial.app/Contents/MacOS/MacDial" -verify_arch arm64
           codesign --verify --deep --strict "build/Mac Dial.app"
-          ditto -c -k --sequesterRsrc --keepParent "build/Mac Dial.app" "build/MacDial-2.5.zip"
+          ditto -c -k --sequesterRsrc --keepParent "build/Mac Dial.app" "build/MacDial-2.6.zip"
       - uses: actions/upload-artifact@v4
         with:
-          name: MacDial-2.5-AppleSilicon
-          path: build/MacDial-2.5.zip
+          name: MacDial-2.6-AppleSilicon
+          path: build/MacDial-2.6.zip
 
       - name: Publish Smart Profiles beta
         if: github.ref == 'refs/heads/smart-profiles-2.3'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v2.5-beta.1 >/dev/null 2>&1; then
+          if gh release view v2.6-beta.1 >/dev/null 2>&1; then
             echo "Release already exists; leaving its assets and tag unchanged."
           else
-            gh release create v2.5-beta.1 build/MacDial-2.5.zip --target "$GITHUB_SHA" --prerelease --title "Mac Dial 2.5 — Native DDC/CI (Beta 1)" --notes "Adds embedded DDC/CI hardware brightness control and a monitor detection/test panel. Retains software dimming, smooth scrolling and Smart Profiles. HDMI compatibility requires hardware testing. Native Apple Silicon build, ad-hoc signed. Hardware testing pending. Back up existing settings before installing."
+            gh release create v2.6-beta.1 build/MacDial-2.6.zip --target "$GITHUB_SHA" --prerelease --title "Mac Dial 2.6 — Independent Brightness (Beta 1)" --notes "Removes external shortcut integration, adds animated gamma dimming and improved full-screen shade, retains hardware DDC and smooth scrolling. Hardware and gamma behavior require local testing. Native Apple Silicon build, ad-hoc signed. Hardware testing pending. Back up existing settings before installing."
           fi
