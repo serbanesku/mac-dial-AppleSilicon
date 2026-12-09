@@ -60,12 +60,8 @@ struct AppProfilesView: View {
                         Toggle("Enable profile", isOn: profile.enabled)
                         Toggle("Include global tools", isOn: profile.includeGlobal)
                         HStack {
-                            Picker("Tool", selection: $selectedMode) {
-                                Text("Choose a tool").tag(UUID?.none)
-                                ForEach(profile.wrappedValue.modes) { mode in
-                                    Text(mode.name).tag(Optional(mode.id))
-                                }
-                            }
+                            Text("Tools (\(profile.wrappedValue.modes.count))").font(.headline)
+                            Spacer()
                             Button {
                                 let mode = DialMode(name: "New Tool", icon: "keyboard",
                                     rotate: RotationBinding(.customShortcut))
@@ -73,19 +69,40 @@ struct AppProfilesView: View {
                                 p.modes.append(mode)
                                 profile.wrappedValue = p
                                 selectedMode = mode.id
-                            } label: { Image(systemName: "plus") }
+                            } label: { Label("Add Tool", systemImage: "plus") }
                             Button {
                                 var p = profile.wrappedValue
                                 p.modes.removeAll { $0.id == selectedMode }
+                                if p.selectedModeID == selectedMode { p.selectedModeID = nil }
                                 profile.wrappedValue = p
                                 selectedMode = nil
-                            } label: { Image(systemName: "minus") }.disabled(selectedMode == nil)
+                            } label: { Image(systemName: "minus") }
+                            .disabled(!profile.wrappedValue.modes.contains { $0.id == selectedMode })
+                            .help("Remove selected tool")
+                        }
+                        if profile.wrappedValue.modes.isEmpty {
+                            Text("Add a tool to assign its rotation and press shortcuts.")
+                                .foregroundStyle(.secondary)
+                        } else {
+                            ScrollView {
+                                LazyVStack(alignment: .leading, spacing: 6) {
+                                    ForEach(profile.wrappedValue.modes) { mode in
+                                        Button {
+                                            selectedMode = mode.id
+                                        } label: {
+                                            ProfileToolRow(mode: mode, selected: selectedMode == mode.id)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(2)
+                            }
+                            .frame(minHeight: 100, idealHeight: 180, maxHeight: 240)
                         }
                         if let modeID = selectedMode, let mode = modeBinding(id, modeID) {
                             ModeEditor(mode: mode, store: store).id(modeID)
                         } else {
-                            Text("Add a tool to assign its rotation and press shortcuts.").foregroundStyle(.secondary)
-                            Spacer()
+                            Spacer(minLength: 0)
                         }
                     }
                 } else {
@@ -98,7 +115,9 @@ struct AppProfilesView: View {
         }
         .padding()
         .navigationTitle("App Profiles")
-        .onChange(of: selected) { _, _ in selectedMode = nil }
+        .onChange(of: selected) { _, newID in
+            selectedMode = store.config.profiles.first { $0.id == newID }?.modes.first?.id
+        }
     }
     private func profileBinding(_ id: String) -> Binding<AppProfile>? {
         guard let fallback = store.config.profiles.first(where: { $0.id == id }) else { return nil }
@@ -270,5 +289,57 @@ private struct ProfileAppIcon: View {
             .aspectRatio(contentMode: .fit)
             .frame(width: size, height: size)
             .accessibilityHidden(true)
+    }
+}
+
+
+// A compact overview of every tool, without opening a picker.
+private struct ProfileToolRow: View {
+    let mode: DialMode
+    let selected: Bool
+
+    private func rotation(_ binding: RotationBinding) -> String {
+        if binding.action == .customShortcut {
+            return "↻ " + (binding.clockwise?.displayString ?? "Not set")
+                + "  ↺ " + (binding.counterClockwise?.displayString ?? "Not set")
+        }
+        return binding.action.title
+    }
+
+    private func press(_ binding: ClickBinding) -> String {
+        if binding.action == .customShortcut { return binding.shortcut?.displayString ?? "Not set" }
+        if binding.action == .openApp, let path = binding.appPath {
+            return FileManager.default.displayName(atPath: path)
+        }
+        return binding.action.title
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: mode.icon)
+                .frame(width: 24, height: 24)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack {
+                    Text(mode.name).font(.headline)
+                    if !mode.enabled { Text("Disabled").font(.caption).foregroundStyle(.secondary) }
+                }
+                Text("Turn: " + rotation(mode.rotate))
+                if mode.pressedRotate.action != .none {
+                    Text("Hold + turn: " + rotation(mode.pressedRotate))
+                }
+                if mode.click.action != .none { Text("Click: " + press(mode.click)) }
+                if mode.doubleClick.action != .none { Text("Double-click: " + press(mode.doubleClick)) }
+                if mode.longPress.action != .none { Text("Hold: " + press(mode.longPress)) }
+            }
+            .font(.caption)
+            Spacer(minLength: 4)
+            if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor) }
+        }
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.accentColor.opacity(0.13) : Color.primary.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(selected ? Color.accentColor : Color.clear, lineWidth: 1))
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
