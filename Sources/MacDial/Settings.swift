@@ -241,6 +241,7 @@ struct AppProfile: Codable, Equatable, Identifiable {
     var id: String { bundleID }
     var bundleID: String
     var name: String
+    var appPath: String? = nil
     var enabled = true
     var includeGlobal = true
     var modes: [DialMode] = []

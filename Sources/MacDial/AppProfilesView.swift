@@ -16,7 +16,10 @@ struct AppProfilesView: View {
                 VStack {
                     List(selection: $selected) {
                         ForEach(store.config.profiles) { profile in
-                            Text(profile.name).tag(profile.id)
+                            HStack(spacing: 8) {
+                                ProfileAppIcon(profile: profile, size: 22)
+                                Text(profile.name).lineLimit(1)
+                            }.tag(profile.id)
                         }
                     }
                     HStack {
@@ -30,7 +33,10 @@ struct AppProfilesView: View {
                 }.frame(width: 170)
                 if let id = selected, let profile = profileBinding(id) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(profile.wrappedValue.name).font(.headline)
+                        HStack(spacing: 10) {
+                            ProfileAppIcon(profile: profile.wrappedValue, size: 40)
+                            Text(profile.wrappedValue.name).font(.headline)
+                        }
                         Toggle("Enable profile", isOn: profile.enabled)
                         Toggle("Include global tools", isOn: profile.includeGlobal)
                         HStack {
@@ -104,8 +110,36 @@ struct AppProfilesView: View {
         guard id != Bundle.main.bundleIdentifier else { error = "Choose another application."; return }
         error = ""
         if !store.config.profiles.contains(where: { $0.id == id }) {
-            store.config.profiles.append(AppProfile(bundleID: id, name: url.deletingPathExtension().lastPathComponent))
+            store.config.profiles.append(AppProfile(bundleID: id, name: url.deletingPathExtension().lastPathComponent, appPath: url.path))
+        } else if let index = store.config.profiles.firstIndex(where: { $0.id == id }) {
+            store.config.profiles[index].appPath = url.path
         }
         selected = id
+    }
+}
+
+// Resolve the installed application's real icon, including pre-existing profiles
+// that do not yet have a stored path. Missing apps retain a generic icon.
+private struct ProfileAppIcon: View {
+    let profile: AppProfile
+    let size: CGFloat
+
+    private var appIcon: NSImage {
+        if let path = profile.appPath,
+           Bundle(path: path)?.bundleIdentifier == profile.bundleID {
+            return NSWorkspace.shared.icon(forFile: path)
+        }
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: profile.bundleID) {
+            return NSWorkspace.shared.icon(forFile: url.path)
+        }
+        return NSWorkspace.shared.icon(for: .applicationBundle)
+    }
+
+    var body: some View {
+        Image(nsImage: appIcon)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }
