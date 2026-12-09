@@ -201,6 +201,7 @@ final class DialController {
     // MARK: - Radial menu
 
     func showRadialMenu() {
+        actions.cancelScroll()
         let modes = config.enabledModes
         guard !modes.isEmpty else { return }
         if config.menuHaptics { device.buzz(repeatCount: 1) }

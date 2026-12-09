@@ -55,6 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         controller.actions.finishAppSwitch()
+        controller.actions.cancelScroll()
+        controller.actions.resetDimming()
         controller.waker.isEnabled = false
         device.stop()
     }

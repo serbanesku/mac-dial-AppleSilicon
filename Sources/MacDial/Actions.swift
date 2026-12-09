@@ -128,6 +128,8 @@ final class ActionEngine {
     weak var settings: SettingsStore?
     var onRadialMenu: (() -> Void)?
 
+    private let smoothScroller = SmoothScroller()
+    private let dimmer = DisplayDimmer()
     private var accumulator = 0
     private var lastRotation = Date.distantPast
     private var lastBindingKey = ""
@@ -135,6 +137,7 @@ final class ActionEngine {
     private var appSwitcherActive = false
 
     func resetContext() {
+        smoothScroller.cancel()
         _ = finishAppSwitch()
         accumulator = 0
         lastRotation = .distantPast
@@ -145,6 +148,7 @@ final class ActionEngine {
 
     func rotate(_ binding: RotationBinding, delta: Int) {
         guard binding.action != .none, delta != 0 else { return }
+        if binding.smoothScroll != true || (binding.action != .scrollVertical && binding.action != .scrollHorizontal) { smoothScroller.cancel() }
         let now = Date()
         let elapsed = now.timeIntervalSince(lastRotation)
         lastRotation = now
@@ -178,18 +182,31 @@ final class ActionEngine {
             let ms = min(elapsed * 1000, 150)
             let acceleration = 1 + (150 - ms) / 40
             let pixels = Int32((Double(direction) * 14 * binding.speed * acceleration).rounded())
-            if binding.action == .scrollVertical {
-                InputSynth.scroll(vertical: -pixels, horizontal: 0)
+            let vertical = binding.action == .scrollVertical ? -pixels : 0
+            let horizontal = binding.action == .scrollHorizontal ? -pixels : 0
+            if binding.smoothScroll == true {
+                smoothScroller.add(vertical: vertical, horizontal: horizontal, smoothing: binding.scrollSmoothing ?? 0.5)
             } else {
-                InputSynth.scroll(vertical: 0, horizontal: -pixels)
+                InputSynth.scroll(vertical: vertical, horizontal: horizontal)
             }
         case .volume:
             // ⇧⌥ + volume key = quarter steps, for fine control.
             InputSynth.postAuxKey(direction > 0 ? .soundUp : .soundDown, modifiers: [.shift, .option],
                                   repeatCount: abs(direction) * max(1, Int(binding.speed.rounded())))
         case .brightness:
-            InputSynth.postAuxKey(direction > 0 ? .brightnessUp : .brightnessDown, modifiers: [.shift, .option],
-                                  repeatCount: abs(direction) * max(1, Int(binding.speed.rounded())))
+            switch binding.brightnessMethod ?? .native {
+            case .native:
+                InputSynth.postAuxKey(direction > 0 ? .brightnessUp : .brightnessDown, modifiers: [.shift, .option],
+                                      repeatCount: abs(direction) * max(1, Int(binding.speed.rounded())))
+            case .monitorControl:
+                if let shortcut = direction > 0 ? binding.clockwise : binding.counterClockwise {
+                    for _ in 0..<min(16, abs(direction) * max(1, Int(binding.speed.rounded()))) {
+                        InputSynth.post(shortcut)
+                    }
+                }
+            case .software:
+                dimmer.adjust(by: Double(direction) * binding.speed / 64)
+            }
         default:
             break
         }
@@ -249,6 +266,9 @@ final class ActionEngine {
         InputSynth.postKeyState(InputSynth.Key.command, down: false, flags: [])
         return true
     }
+
+    func cancelScroll() { smoothScroller.cancel() }
+    func resetDimming() { dimmer.reset() }
 
     // MARK: Clicks
 

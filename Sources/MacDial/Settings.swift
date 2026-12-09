@@ -133,7 +133,23 @@ enum ClickAction: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum BrightnessMethod: String, Codable, CaseIterable, Identifiable {
+    case native, monitorControl, software
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .native: return "Native Apple"
+        case .monitorControl: return "MonitorControl Lite shortcuts"
+        case .software: return "Software dimming"
+        }
+    }
+}
+
 struct RotationBinding: Codable, Equatable {
+    // Optional fields preserve decoding of existing 2.2/2.3 modes.
+    var brightnessMethod: BrightnessMethod?
+    var smoothScroll: Bool?
+    var scrollSmoothing: Double?
     var action: RotationAction = .none
     var stepsPerAction: Int = 1
     var reversed: Bool = false

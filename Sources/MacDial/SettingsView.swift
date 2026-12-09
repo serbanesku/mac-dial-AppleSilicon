@@ -388,6 +388,33 @@ struct RotationEditor: View {
             LabeledContent("Counter-clockwise") { ShortcutRecorder(shortcut: $binding.counterClockwise) }
         }
 
+        if binding.action == .brightness {
+            Picker("Brightness method", selection: Binding(
+                get: { binding.brightnessMethod ?? .native },
+                set: { binding.brightnessMethod = $0 })) {
+                ForEach(BrightnessMethod.allCases) { method in
+                    Text(method.title).tag(method)
+                }
+            }
+            if binding.brightnessMethod == .monitorControl {
+                LabeledContent("Brighter") { ShortcutRecorder(shortcut: $binding.clockwise) }
+                LabeledContent("Dimmer") { ShortcutRecorder(shortcut: $binding.counterClockwise) }
+                Text("Set matching custom global shortcuts in MonitorControl Lite and keep it running.").font(.callout).foregroundStyle(.secondary)
+                Button("Test brighter") { if let key = binding.clockwise { InputSynth.post(key) } }
+                Button("Test dimmer") { if let key = binding.counterClockwise { InputSynth.post(key) } }
+            }
+        }
+        if binding.action == .scrollVertical || binding.action == .scrollHorizontal {
+            Toggle("Smooth scrolling", isOn: Binding(get: { binding.smoothScroll ?? false },
+                                                      set: { binding.smoothScroll = $0 }))
+            if binding.smoothScroll == true {
+                LabeledContent("Smoothness") {
+                    Slider(value: Binding(get: { binding.scrollSmoothing ?? 0.5 },
+                                          set: { binding.scrollSmoothing = $0 }), in: 0...1)
+                }
+            }
+        }
+
         if binding.action != .none {
             if binding.action.isContinuous {
                 if binding.action == .volume || binding.action == .brightness {
@@ -409,7 +436,11 @@ struct RotationEditor: View {
             }
             Toggle("Reverse direction", isOn: $binding.reversed)
             if binding.action == .brightness {
-                Text("Brightness keys only affect Apple displays.")
+                Text(binding.brightnessMethod == .software
+                     ? "Dims the display under the pointer using a screen shade. Does not change the hardware backlight. Quit Mac Dial to remove the shade."
+                     : binding.brightnessMethod == .monitorControl
+                     ? "Step size is controlled by MonitorControl Lite."
+                     : "Native brightness keys require a supported Apple display.")
                     .font(.callout).foregroundStyle(.secondary)
             }
             if binding.action == .switchDesktops {
